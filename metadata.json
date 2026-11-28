@@ -1,0 +1,6 @@
+{
+  "name": "Islamic Clothing Store.com",
+  "description": "Modest, elegant, and timeless Islamic clothing crafted for comfort, dignity, and style.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

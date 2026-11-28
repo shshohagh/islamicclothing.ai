@@ -1,0 +1,261 @@
+import React, { useState } from 'react';
+import {
+  Menu,
+  RotateCcw,
+  Search,
+  ShoppingBag,
+  Star,
+  Truck,
+  WifiOff,
+  X,
+} from 'lucide-react';
+import { useStore } from '../context/StoreContext';
+import { MosqueBrandLogo } from './BrandVisuals';
+
+interface NavbarProps {
+  onOpenContact: () => void;
+}
+
+export const Navbar: React.FC<NavbarProps> = ({ onOpenContact }) => {
+  const {
+    cartCount,
+    setIsCartOpen,
+    searchQuery,
+    setSearchQuery,
+    setShowAllProducts,
+    isOffline,
+  } = useStore();
+  const [showAnnouncement, setShowAnnouncement] = useState(true);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const handleNavJump = (sectionId: string) => {
+    setMobileMenuOpen(false);
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setShowAllProducts(true);
+    setSearchOpen(false);
+    handleNavJump('shop');
+  };
+
+  return (
+    <header className="sticky top-0 z-40 w-full bg-[#FAF8F3]/95 backdrop-blur-md border-b border-[#E6E0D2]">
+      {/* Slim Dismissible Announcement Bar (<= 36px) */}
+      {showAnnouncement && (
+        <div className="bg-[#113B2B] text-[#F7F4EC] px-4 py-1.5 text-[11px] sm:text-xs">
+          <div className="max-w-[1200px] mx-auto flex items-center justify-between gap-2">
+            <div className="flex-1 flex items-center justify-center gap-4 sm:gap-8 overflow-hidden whitespace-nowrap">
+              <span className="inline-flex items-center gap-1.5 shrink-0">
+                <Truck className="w-3.5 h-3.5 text-[#E2BA64]" />
+                <span>Free Shipping Worldwide</span>
+              </span>
+              <span className="hidden sm:inline text-[#E2BA64]/40" aria-hidden="true">
+                |
+              </span>
+              <span className="hidden sm:inline-flex items-center gap-1.5 shrink-0">
+                <RotateCcw className="w-3.5 h-3.5 text-[#E2BA64]" />
+                <span>30 Days Easy Return</span>
+              </span>
+              <span className="hidden md:inline text-[#E2BA64]/40" aria-hidden="true">
+                |
+              </span>
+              <span className="hidden md:inline-flex items-center gap-1.5 shrink-0">
+                <Star className="w-3.5 h-3.5 text-[#E2BA64] fill-[#E2BA64]" />
+                <span>Trusted by Millions</span>
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowAnnouncement(false)}
+              className="p-1 text-[#F7F4EC]/75 hover:text-white transition-colors shrink-0"
+              aria-label="Dismiss announcement"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Offline Banner when real browser offline event fires */}
+      {isOffline && (
+        <div className="bg-amber-900 text-amber-50 px-4 py-1.5 text-xs flex items-center justify-center gap-2">
+          <WifiOff className="w-3.5 h-3.5 shrink-0" />
+          <span>Offline mode — browsing cached catalog. Checkout requires an internet connection.</span>
+        </div>
+      )}
+
+      {/* 3-Zone Top Bar Contract */}
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 md:gap-8">
+        {/* Zone 1: Brand Wordmark */}
+        <a
+          href="#home"
+          onClick={(e) => {
+            e.preventDefault();
+            handleNavJump('home');
+          }}
+          className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#133D2D] rounded-md py-1"
+        >
+          <MosqueBrandLogo className="w-8 h-8 shrink-0" />
+          <span className="font-serif text-base sm:text-lg font-bold tracking-tight text-[#14261E] whitespace-nowrap">
+            Islamic Clothing Store.com
+          </span>
+        </a>
+
+        {/* Zone 2: 5 Clean Single-Line Nav Links */}
+        <nav
+          aria-label="Primary"
+          className="hidden md:flex items-center gap-7 text-sm font-medium text-[#3D4B43]"
+        >
+          <button
+            type="button"
+            onClick={() => handleNavJump('home')}
+            className="hover:text-[#133D2D] transition-colors whitespace-nowrap shrink-0 py-1 cursor-pointer"
+          >
+            Home
+          </button>
+          <button
+            type="button"
+            onClick={() => handleNavJump('shop')}
+            className="hover:text-[#133D2D] transition-colors whitespace-nowrap shrink-0 py-1 cursor-pointer"
+          >
+            Shop
+          </button>
+          <button
+            type="button"
+            onClick={() => handleNavJump('about')}
+            className="hover:text-[#133D2D] transition-colors whitespace-nowrap shrink-0 py-1 cursor-pointer"
+          >
+            About
+          </button>
+          <button
+            type="button"
+            onClick={() => handleNavJump('blog')}
+            className="hover:text-[#133D2D] transition-colors whitespace-nowrap shrink-0 py-1 cursor-pointer"
+          >
+            Blog
+          </button>
+          <button
+            type="button"
+            onClick={onOpenContact}
+            className="hover:text-[#133D2D] transition-colors whitespace-nowrap shrink-0 py-1 cursor-pointer"
+          >
+            Contact
+          </button>
+        </nav>
+
+        {/* Zone 3: Search & Bag Action Controls */}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => setSearchOpen((prev) => !prev)}
+            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg text-[#14261E] hover:bg-[#EFEADF] transition-colors cursor-pointer"
+            aria-label="Search garments"
+            aria-expanded={searchOpen}
+          >
+            <Search className="w-5 h-5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsCartOpen(true)}
+            className="relative min-w-[40px] min-h-[40px] inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-[#133D2D] text-[#FAF8F3] hover:bg-[#194E3A] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            aria-label={`Open shopping bag with ${cartCount} items`}
+          >
+            <ShoppingBag className="w-4 h-4" />
+            <span className="text-xs font-semibold tabular-nums">
+              {cartCount}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            className="md:hidden min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg text-[#14261E] hover:bg-[#EFEADF] transition-colors cursor-pointer"
+            aria-label="Toggle navigation menu"
+            aria-expanded={mobileMenuOpen}
+          >
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Expandable Search Bar */}
+      {searchOpen && (
+        <div className="border-t border-[#E6E0D2] bg-[#FAF8F3] px-4 sm:px-6 py-3">
+          <form
+            onSubmit={handleSearchSubmit}
+            className="max-w-[1200px] mx-auto flex items-center gap-3"
+          >
+            <Search className="w-4 h-4 text-[#5A655E] shrink-0" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setShowAllProducts(true);
+              }}
+              placeholder="Search thobes, kurtas, panjabis, abayas, or hijabs..."
+              className="flex-1 bg-white border border-[#E6E0D2] rounded-lg px-3.5 py-2 text-sm text-[#14261E] placeholder:text-[#5A655E]/70 focus:outline-none focus:border-[#133D2D]"
+              autoFocus
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="text-xs font-medium text-[#5A655E] hover:text-[#14261E] px-2 py-2"
+              >
+                Clear
+              </button>
+            )}
+            <button
+              type="submit"
+              className="px-4 py-2 text-xs font-semibold bg-[#133D2D] text-white rounded-lg hover:bg-[#194E3A] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Find Styles
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Mobile Drawer Menu */}
+      {mobileMenuOpen && (
+        <nav
+          aria-label="Mobile navigation"
+          className="md:hidden border-t border-[#E6E0D2] bg-[#FAF8F3] px-4 py-3 flex flex-col gap-1"
+        >
+          {[
+            { label: 'Home', id: 'home' },
+            { label: 'Shop', id: 'shop' },
+            { label: 'About', id: 'about' },
+            { label: 'Blog', id: 'blog' },
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => handleNavJump(item.id)}
+              className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-[#14261E] hover:bg-[#EFEADF] transition-colors"
+            >
+              {item.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              onOpenContact();
+            }}
+            className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-[#14261E] hover:bg-[#EFEADF] transition-colors"
+          >
+            Contact
+          </button>
+        </nav>
+      )}
+    </header>
+  );
+};

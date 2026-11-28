@@ -1,0 +1,358 @@
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import { STORE_PRODUCTS } from '../data/catalog';
+import { storeApi } from '../services/storeApi';
+import {
+  CartItem,
+  OrderReceipt,
+  Product,
+  ProductCategory,
+} from '../types/store';
+
+interface ToastMessage {
+  id: number;
+  text: string;
+  tone: 'success' | 'error' | 'info';
+}
+
+interface StoreContextValue {
+  products: Product[];
+  cart: CartItem[];
+  cartCount: number;
+  subtotal: number;
+  promoCode: string | null;
+  discountPercent: number;
+  discountAmount: number;
+  shippingFee: number;
+  total: number;
+  isOffline: boolean;
+  isCartOpen: boolean;
+  setIsCartOpen: (open: boolean) => void;
+  selectedCategory: ProductCategory;
+  setSelectedCategory: (category: ProductCategory) => void;
+  searchQuery: string;
+  setSearchQuery: (query: string) => void;
+  showAllProducts: boolean;
+  setShowAllProducts: (show: boolean) => void;
+  activeProduct: Product | null;
+  setActiveProduct: (product: Product | null) => void;
+  recentOrders: OrderReceipt[];
+  addToCart: (product: Product, quantity?: number, size?: string, color?: string) => void;
+  updateQuantity: (productId: string, size: string, color: string, quantity: number) => void;
+  removeFromCart: (productId: string, size: string, color: string) => void;
+  clearCart: () => void;
+  applyPromoCode: (code: string) => Promise<boolean>;
+  removePromoCode: () => void;
+  recordOrder: (receipt: OrderReceipt) => void;
+  toast: ToastMessage | null;
+  showToast: (text: string, tone?: 'success' | 'error' | 'info') => void;
+  dismissToast: () => void;
+}
+
+const StoreContext = createContext<StoreContextValue | undefined>(undefined);
+
+const CART_STORAGE_KEY = 'ics_shopping_bag_v1';
+const ORDERS_STORAGE_KEY = 'ics_orders_v1';
+
+export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  const [products, setProducts] = useState<Product[]>(STORE_PRODUCTS);
+  const [cart, setCart] = useState<CartItem[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const saved = window.localStorage.getItem(CART_STORAGE_KEY);
+      return saved ? (JSON.parse(saved) as CartItem[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [recentOrders, setRecentOrders] = useState<OrderReceipt[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const saved = window.localStorage.getItem(ORDERS_STORAGE_KEY);
+      return saved ? (JSON.parse(saved) as OrderReceipt[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [promoCode, setPromoCode] = useState<string | null>(null);
+  const [discountPercent, setDiscountPercent] = useState<number>(0);
+  const [isOffline, setIsOffline] = useState<boolean>(
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
+  const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
+  const [selectedCategory, setSelectedCategory] = useState<ProductCategory>(
+    ProductCategory.ALL
+  );
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [showAllProducts, setShowAllProducts] = useState<boolean>(false);
+  const [activeProduct, setActiveProduct] = useState<Product | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const showToast = useCallback(
+    (text: string, tone: 'success' | 'error' | 'info' = 'success') => {
+      setToast({ id: Date.now(), text, tone });
+    },
+    []
+  );
+
+  const dismissToast = useCallback(() => {
+    setToast(null);
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 4000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  // Network online/offline awareness & API bootstrap
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOffline(false);
+      showToast('Connection restored.', 'info');
+    };
+    const handleOffline = () => {
+      setIsOffline(true);
+      showToast('You are offline. Browsing cached catalog.', 'error');
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    if (navigator.onLine) {
+      storeApi.ensureSessionToken().catch(() => {
+        // Silent retry on next authenticated call
+      });
+      storeApi
+        .fetchProducts()
+        .then((remoteProducts) => {
+          if (remoteProducts.length > 0) {
+            setProducts(remoteProducts);
+          }
+        })
+        .catch(() => {
+          // Retain local catalog fallback when offline
+        });
+    }
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [showToast]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+    } catch {
+      // Ignore quota issues
+    }
+  }, [cart]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        ORDERS_STORAGE_KEY,
+        JSON.stringify(recentOrders)
+      );
+    } catch {
+      // Ignore quota issues
+    }
+  }, [recentOrders]);
+
+  const addToCart = useCallback(
+    (product: Product, quantity = 1, size?: string, color?: string) => {
+      const safeQty = Math.max(1, Math.min(20, Math.floor(quantity)));
+      const chosenSize = size || product.sizes[0];
+      const chosenColor = color || product.colors[0].name;
+
+      setCart((prev) => {
+        const idx = prev.findIndex(
+          (item) =>
+            item.product.id === product.id &&
+            item.size === chosenSize &&
+            item.color === chosenColor
+        );
+        if (idx >= 0) {
+          const updated = [...prev];
+          updated[idx] = {
+            ...updated[idx],
+            quantity: Math.min(20, updated[idx].quantity + safeQty),
+          };
+          return updated;
+        }
+        return [
+          ...prev,
+          { product, size: chosenSize, color: chosenColor, quantity: safeQty },
+        ];
+      });
+      showToast(`Added ${product.name} (${chosenSize}) to your bag.`);
+    },
+    [showToast]
+  );
+
+  const updateQuantity = useCallback(
+    (productId: string, size: string, color: string, quantity: number) => {
+      if (!Number.isInteger(quantity) || quantity < 1) {
+        setCart((prev) =>
+          prev.filter(
+            (item) =>
+              !(
+                item.product.id === productId &&
+                item.size === size &&
+                item.color === color
+              )
+          )
+        );
+        return;
+      }
+      const clamped = Math.min(20, quantity);
+      setCart((prev) =>
+        prev.map((item) =>
+          item.product.id === productId &&
+          item.size === size &&
+          item.color === color
+            ? { ...item, quantity: clamped }
+            : item
+        )
+      );
+    },
+    []
+  );
+
+  const removeFromCart = useCallback(
+    (productId: string, size: string, color: string) => {
+      setCart((prev) =>
+        prev.filter(
+          (item) =>
+            !(
+              item.product.id === productId &&
+              item.size === size &&
+              item.color === color
+            )
+        )
+      );
+    },
+    []
+  );
+
+  const clearCart = useCallback(() => {
+    setCart([]);
+    setPromoCode(null);
+    setDiscountPercent(0);
+  }, []);
+
+  const applyPromoCode = useCallback(
+    async (code: string): Promise<boolean> => {
+      try {
+        const res = await storeApi.validatePromoCode(code);
+        setPromoCode(res.code);
+        setDiscountPercent(res.discountPercent);
+        showToast(res.message, 'success');
+        return true;
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : 'Unable to apply promo code.';
+        showToast(message, 'error');
+        return false;
+      }
+    },
+    [showToast]
+  );
+
+  const removePromoCode = useCallback(() => {
+    setPromoCode(null);
+    setDiscountPercent(0);
+  }, []);
+
+  const recordOrder = useCallback((receipt: OrderReceipt) => {
+    setRecentOrders((prev) => [receipt, ...prev.slice(0, 9)]);
+  }, []);
+
+  const cartCount = useMemo(
+    () => cart.reduce((sum, item) => sum + item.quantity, 0),
+    [cart]
+  );
+
+  const subtotal = useMemo(
+    () =>
+      Math.round(
+        cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0) *
+          100
+      ) / 100,
+    [cart]
+  );
+
+  const discountAmount = useMemo(
+    () => Math.round(subtotal * (discountPercent / 100) * 100) / 100,
+    [subtotal, discountPercent]
+  );
+
+  const shippingFee = useMemo(() => {
+    if (cart.length === 0) return 0;
+    const afterDiscount = Math.max(0, subtotal - discountAmount);
+    return afterDiscount >= 50 ? 0 : 7.99;
+  }, [cart.length, subtotal, discountAmount]);
+
+  const total = useMemo(
+    () =>
+      Math.round(
+        (Math.max(0, subtotal - discountAmount) + shippingFee) * 100
+      ) / 100,
+    [subtotal, discountAmount, shippingFee]
+  );
+
+  const value: StoreContextValue = {
+    products,
+    cart,
+    cartCount,
+    subtotal,
+    promoCode,
+    discountPercent,
+    discountAmount,
+    shippingFee,
+    total,
+    isOffline,
+    isCartOpen,
+    setIsCartOpen,
+    selectedCategory,
+    setSelectedCategory,
+    searchQuery,
+    setSearchQuery,
+    showAllProducts,
+    setShowAllProducts,
+    activeProduct,
+    setActiveProduct,
+    recentOrders,
+    addToCart,
+    updateQuantity,
+    removeFromCart,
+    clearCart,
+    applyPromoCode,
+    removePromoCode,
+    recordOrder,
+    toast,
+    showToast,
+    dismissToast,
+  };
+
+  return (
+    <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
+  );
+};
+
+export function useStore(): StoreContextValue {
+  const ctx = useContext(StoreContext);
+  if (!ctx) {
+    throw new Error('useStore must be used within a StoreProvider');
+  }
+  return ctx;
+}
