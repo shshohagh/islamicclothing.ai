@@ -41,6 +41,7 @@ export interface Product {
   colors: { name: string; hex: string }[];
   featured: boolean;
   stockCount: number;
+  arrivalDate: string;
   tag?: string;
 }
 

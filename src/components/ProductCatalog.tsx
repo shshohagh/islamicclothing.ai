@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, ShoppingCart, X } from 'lucide-react';
+import { ArrowRight, ArrowUpDown, ShoppingCart, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { ProductCategory } from '../types/store';
 import { StoreImage } from './BrandVisuals';
@@ -13,7 +13,7 @@ const CATEGORY_TABS: ProductCategory[] = [
   ProductCategory.WOMENS_HIJAB,
 ];
 
-type SortOrder = 'featured' | 'price-asc' | 'price-desc';
+type SortOrder = 'featured' | 'new-arrivals' | 'price-asc' | 'price-desc';
 
 export const ProductCatalog: React.FC = () => {
   const {
@@ -48,6 +48,11 @@ export const ProductCatalog: React.FC = () => {
       list = [...list].sort((a, b) => a.price - b.price);
     } else if (sortOrder === 'price-desc') {
       list = [...list].sort((a, b) => b.price - a.price);
+    } else if (sortOrder === 'new-arrivals') {
+      list = [...list].sort(
+        (a, b) =>
+          new Date(b.arrivalDate).getTime() - new Date(a.arrivalDate).getTime()
+      );
     }
 
     if (
@@ -79,7 +84,7 @@ export const ProductCatalog: React.FC = () => {
         </h2>
       </div>
 
-      {/* Category Filter Tabs & Sort Bar */}
+      {/* Category Filter Tabs & Sort Dropdown Bar */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
         <div
           role="tablist"
@@ -123,22 +128,32 @@ export const ProductCatalog: React.FC = () => {
               <X className="w-3.5 h-3.5" />
             </button>
           )}
-          <label htmlFor="sort-order" className="sr-only">
-            Sort products
-          </label>
-          <select
-            id="sort-order"
-            value={sortOrder}
-            onChange={(e) => {
-              setSortOrder(e.target.value as SortOrder);
-              setShowAllProducts(true);
-            }}
-            className="bg-white border border-[#E6E0D2] rounded-lg px-3 py-2 text-xs font-medium text-[#14261E] focus:outline-none focus:border-[#133D2D] cursor-pointer"
-          >
-            <option value="featured">Sort: Featured</option>
-            <option value="price-asc">Price: Low to High</option>
-            <option value="price-desc">Price: High to Low</option>
-          </select>
+          <div className="inline-flex items-center gap-2 bg-white border border-[#E6E0D2] rounded-lg px-3 py-1.5 focus-within:border-[#133D2D]">
+            <ArrowUpDown
+              className="w-3.5 h-3.5 text-[#5A655E] shrink-0"
+              aria-hidden="true"
+            />
+            <label
+              htmlFor="sort-order"
+              className="text-xs font-medium text-[#5A655E] whitespace-nowrap"
+            >
+              Sort by
+            </label>
+            <select
+              id="sort-order"
+              value={sortOrder}
+              onChange={(e) => {
+                setSortOrder(e.target.value as SortOrder);
+                setShowAllProducts(true);
+              }}
+              className="bg-transparent py-0.5 text-xs font-semibold text-[#14261E] focus:outline-none cursor-pointer"
+            >
+              <option value="featured">Featured</option>
+              <option value="new-arrivals">New Arrivals</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+            </select>
+          </div>
         </div>
       </div>
 

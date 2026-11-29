@@ -91,7 +91,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenContact }) => {
       )}
 
       {/* 3-Zone Top Bar Contract */}
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 md:gap-8">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 lg:gap-8">
         {/* Zone 1: Brand Wordmark */}
         <a
           href="#home"
@@ -110,7 +110,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenContact }) => {
         {/* Zone 2: 5 Clean Single-Line Nav Links */}
         <nav
           aria-label="Primary"
-          className="hidden md:flex items-center gap-7 text-sm font-medium text-[#3D4B43]"
+          className="hidden md:flex items-center gap-4 lg:gap-7 text-sm font-medium text-[#3D4B43]"
         >
           <button
             type="button"
@@ -149,13 +149,49 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenContact }) => {
           </button>
         </nav>
 
-        {/* Zone 3: Search & Bag Action Controls */}
+        {/* Zone 3: Inline Search Input & Bag Action Controls */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <form
+            onSubmit={handleSearchSubmit}
+            role="search"
+            aria-label="Filter product catalog"
+            className="hidden sm:flex items-center relative w-44 md:w-40 lg:w-56"
+          >
+            <Search
+              className="w-4 h-4 text-[#5A655E] absolute left-3 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => {
+                const value = e.target.value;
+                setSearchQuery(value);
+                if (value.trim()) {
+                  setShowAllProducts(true);
+                }
+              }}
+              placeholder="Search thobe, abaya..."
+              aria-label="Search products by name or category"
+              className="w-full bg-white border border-[#E6E0D2] rounded-lg pl-9 pr-8 py-2 text-xs text-[#14261E] placeholder:text-[#5A655E]/75 focus:outline-none focus:border-[#133D2D] transition-colors"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2 p-1 text-[#5A655E] hover:text-[#14261E] cursor-pointer"
+                aria-label="Clear search query"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </form>
+
           <button
             type="button"
             onClick={() => setSearchOpen((prev) => !prev)}
-            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg text-[#14261E] hover:bg-[#EFEADF] transition-colors cursor-pointer"
-            aria-label="Search garments"
+            className="sm:hidden min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg text-[#14261E] hover:bg-[#EFEADF] transition-colors cursor-pointer"
+            aria-label="Toggle mobile search"
             aria-expanded={searchOpen}
           >
             <Search className="w-5 h-5" />
@@ -185,39 +221,50 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenContact }) => {
         </div>
       </div>
 
-      {/* Expandable Search Bar */}
+      {/* Mobile Expandable Search Bar */}
       {searchOpen && (
-        <div className="border-t border-[#E6E0D2] bg-[#FAF8F3] px-4 sm:px-6 py-3">
+        <div className="sm:hidden border-t border-[#E6E0D2] bg-[#FAF8F3] px-4 py-3">
           <form
             onSubmit={handleSearchSubmit}
-            className="max-w-[1200px] mx-auto flex items-center gap-3"
+            role="search"
+            className="flex items-center gap-2.5"
           >
-            <Search className="w-4 h-4 text-[#5A655E] shrink-0" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setShowAllProducts(true);
-              }}
-              placeholder="Search thobes, kurtas, panjabis, abayas, or hijabs..."
-              className="flex-1 bg-white border border-[#E6E0D2] rounded-lg px-3.5 py-2 text-sm text-[#14261E] placeholder:text-[#5A655E]/70 focus:outline-none focus:border-[#133D2D]"
-              autoFocus
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="text-xs font-medium text-[#5A655E] hover:text-[#14261E] px-2 py-2"
-              >
-                Clear
-              </button>
-            )}
+            <div className="relative flex-1">
+              <Search
+                className="w-4 h-4 text-[#5A655E] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setSearchQuery(value);
+                  if (value.trim()) {
+                    setShowAllProducts(true);
+                  }
+                }}
+                placeholder="Search thobe, kurta, abaya..."
+                aria-label="Search products by name or category"
+                className="w-full bg-white border border-[#E6E0D2] rounded-lg pl-9 pr-8 py-2 text-sm text-[#14261E] placeholder:text-[#5A655E]/70 focus:outline-none focus:border-[#133D2D]"
+                autoFocus
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[#5A655E] hover:text-[#14261E]"
+                  aria-label="Clear search query"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
             <button
               type="submit"
               className="px-4 py-2 text-xs font-semibold bg-[#133D2D] text-white rounded-lg hover:bg-[#194E3A] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Find Styles
+              Find
             </button>
           </form>
         </div>

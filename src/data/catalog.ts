@@ -64,6 +64,7 @@ export const STORE_PRODUCTS: Product[] = [
     ],
     featured: true,
     stockCount: 28,
+    arrivalDate: '2026-09-12',
     tag: 'Bestseller',
   },
   {
@@ -85,6 +86,7 @@ export const STORE_PRODUCTS: Product[] = [
     ],
     featured: true,
     stockCount: 34,
+    arrivalDate: '2026-10-04',
     tag: 'Signature Cut',
   },
   {
@@ -106,6 +108,7 @@ export const STORE_PRODUCTS: Product[] = [
     ],
     featured: true,
     stockCount: 19,
+    arrivalDate: '2026-10-18',
     tag: 'Artisanal Weave',
   },
   {
@@ -127,6 +130,7 @@ export const STORE_PRODUCTS: Product[] = [
     ],
     featured: false,
     stockCount: 22,
+    arrivalDate: '2026-11-05',
     tag: 'Includes Shayla',
   },
   {
@@ -148,6 +152,7 @@ export const STORE_PRODUCTS: Product[] = [
     ],
     featured: false,
     stockCount: 45,
+    arrivalDate: '2026-11-16',
     tag: 'Lightweight',
   },
   {
@@ -169,7 +174,8 @@ export const STORE_PRODUCTS: Product[] = [
     ],
     featured: false,
     stockCount: 16,
-    tag: 'Formal Fit',
+    arrivalDate: '2026-11-24',
+    tag: 'New Arrival',
   },
 ];
 
