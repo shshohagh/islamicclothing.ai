@@ -1,12 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Minus, Plus, RotateCcw, Truck, X } from 'lucide-react';
+import { Check, Heart, Minus, Plus, RotateCcw, Ruler, Truck, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { validatePositiveInteger } from '../utils/validation';
 import { StoreImage } from './BrandVisuals';
 
 export const ProductDetailModal: React.FC = () => {
-  const { activeProduct, setActiveProduct, addToCart, setIsCartOpen } =
-    useStore();
+  const {
+    activeProduct,
+    setActiveProduct,
+    addToCart,
+    setIsCartOpen,
+    isWishlisted,
+    toggleWishlist,
+    openSizeGuide,
+  } = useStore();
 
   const [selectedSize, setSelectedSize] = useState<string>('');
   const [selectedColor, setSelectedColor] = useState<string>('');
@@ -135,7 +142,17 @@ export const ProductDetailModal: React.FC = () => {
 
             {/* Size Selector */}
             <div className="space-y-2">
-              <p className="text-xs font-semibold text-[#14261E]">Size</p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-[#14261E]">Size</p>
+                <button
+                  type="button"
+                  onClick={() => openSizeGuide(activeProduct.category)}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#133D2D] hover:text-[#C99D44] transition-colors cursor-pointer"
+                >
+                  <Ruler className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Size Guide</span>
+                </button>
+              </div>
               <div className="flex flex-wrap gap-2">
                 {activeProduct.sizes.map((size) => {
                   const active = selectedSize === size;
@@ -206,6 +223,31 @@ export const ProductDetailModal: React.FC = () => {
                 className="flex-1 py-3 px-4 rounded-lg bg-[#133D2D] text-[#FAF8F3] text-sm font-semibold hover:bg-[#194E3A] transition-colors cursor-pointer"
               >
                 Add to Bag
+              </button>
+
+              <button
+                type="button"
+                onClick={() => toggleWishlist(activeProduct)}
+                aria-pressed={isWishlisted(activeProduct.id)}
+                aria-label={
+                  isWishlisted(activeProduct.id)
+                    ? `Remove ${activeProduct.name} from wishlist`
+                    : `Save ${activeProduct.name} to wishlist`
+                }
+                title={
+                  isWishlisted(activeProduct.id)
+                    ? 'Saved in Wishlist'
+                    : 'Save to Wishlist'
+                }
+                className="w-11 h-11 rounded-lg border border-[#E6E0D2] bg-white flex items-center justify-center hover:border-[#133D2D] transition-colors shrink-0 cursor-pointer"
+              >
+                <Heart
+                  className={`w-4 h-4 ${
+                    isWishlisted(activeProduct.id)
+                      ? 'text-[#9F1239] fill-[#9F1239]'
+                      : 'text-[#14261E]'
+                  }`}
+                />
               </button>
             </div>
 

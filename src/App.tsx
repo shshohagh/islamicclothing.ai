@@ -19,6 +19,8 @@ import {
 import { Navbar } from './components/Navbar';
 import { ProductCatalog } from './components/ProductCatalog';
 import { ProductDetailModal } from './components/ProductDetailModal';
+import { SizeGuideModal } from './components/SizeGuideModal';
+import { WishlistDrawer } from './components/WishlistDrawer';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { BlogPost } from './types/store';
 
@@ -73,7 +75,9 @@ const StorefrontLayout: React.FC = () => {
       />
 
       <CartDrawer />
+      <WishlistDrawer />
       <ProductDetailModal />
+      <SizeGuideModal />
       <BlogArticleModal
         post={activeBlogPost}
         onClose={() => setActiveBlogPost(null)}

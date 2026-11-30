@@ -42,6 +42,14 @@ interface StoreContextValue {
   setShowAllProducts: (show: boolean) => void;
   activeProduct: Product | null;
   setActiveProduct: (product: Product | null) => void;
+  wishlistIds: string[];
+  wishlistProducts: Product[];
+  wishlistCount: number;
+  isWishlistOpen: boolean;
+  setIsWishlistOpen: (open: boolean) => void;
+  isWishlisted: (productId: string) => boolean;
+  toggleWishlist: (product: Product) => void;
+  clearWishlist: () => void;
   recentOrders: OrderReceipt[];
   addToCart: (product: Product, quantity?: number, size?: string, color?: string) => void;
   updateQuantity: (productId: string, size: string, color: string, quantity: number) => void;
@@ -53,12 +61,17 @@ interface StoreContextValue {
   toast: ToastMessage | null;
   showToast: (text: string, tone?: 'success' | 'error' | 'info') => void;
   dismissToast: () => void;
+  isSizeGuideOpen: boolean;
+  sizeGuideCategory?: ProductCategory;
+  openSizeGuide: (category?: ProductCategory) => void;
+  closeSizeGuide: () => void;
 }
 
 const StoreContext = createContext<StoreContextValue | undefined>(undefined);
 
 const CART_STORAGE_KEY = 'ics_shopping_bag_v1';
 const ORDERS_STORAGE_KEY = 'ics_orders_v1';
+const WISHLIST_STORAGE_KEY = 'ics_wishlist_v1';
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -69,6 +82,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
     try {
       const saved = window.localStorage.getItem(CART_STORAGE_KEY);
       return saved ? (JSON.parse(saved) as CartItem[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [wishlistIds, setWishlistIds] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const saved = window.localStorage.getItem(WISHLIST_STORAGE_KEY);
+      return saved ? (JSON.parse(saved) as string[]) : [];
     } catch {
       return [];
     }
@@ -88,13 +110,27 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   );
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
+  const [isWishlistOpen, setIsWishlistOpen] = useState<boolean>(false);
   const [selectedCategory, setSelectedCategory] = useState<ProductCategory>(
     ProductCategory.ALL
   );
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [showAllProducts, setShowAllProducts] = useState<boolean>(false);
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
+  const [isSizeGuideOpen, setIsSizeGuideOpen] = useState<boolean>(false);
+  const [sizeGuideCategory, setSizeGuideCategory] = useState<
+    ProductCategory | undefined
+  >(undefined);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const openSizeGuide = useCallback((category?: ProductCategory) => {
+    setSizeGuideCategory(category);
+    setIsSizeGuideOpen(true);
+  }, []);
+
+  const closeSizeGuide = useCallback(() => {
+    setIsSizeGuideOpen(false);
+  }, []);
 
   const showToast = useCallback(
     (text: string, tone: 'success' | 'error' | 'info' = 'success') => {
@@ -167,6 +203,43 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
       // Ignore quota issues
     }
   }, [recentOrders]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        WISHLIST_STORAGE_KEY,
+        JSON.stringify(wishlistIds)
+      );
+    } catch {
+      // Ignore quota issues
+    }
+  }, [wishlistIds]);
+
+  const isWishlisted = useCallback(
+    (productId: string) => wishlistIds.includes(productId),
+    [wishlistIds]
+  );
+
+  const toggleWishlist = useCallback(
+    (product: Product) => {
+      const exists = wishlistIds.includes(product.id);
+      setWishlistIds((prev) =>
+        exists ? prev.filter((id) => id !== product.id) : [product.id, ...prev]
+      );
+      showToast(
+        exists
+          ? `Removed ${product.name} from your wishlist.`
+          : `Saved ${product.name} to your wishlist.`,
+        exists ? 'info' : 'success'
+      );
+    },
+    [wishlistIds, showToast]
+  );
+
+  const clearWishlist = useCallback(() => {
+    setWishlistIds([]);
+    showToast('Wishlist cleared.', 'info');
+  }, [showToast]);
 
   const addToCart = useCallback(
     (product: Product, quantity = 1, size?: string, color?: string) => {
@@ -310,6 +383,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
     [subtotal, discountAmount, shippingFee]
   );
 
+  const wishlistProducts = useMemo(
+    () =>
+      wishlistIds
+        .map((id) => products.find((p) => p.id === id))
+        .filter((p): p is Product => Boolean(p)),
+    [wishlistIds, products]
+  );
+
+  const wishlistCount = wishlistProducts.length;
+
   const value: StoreContextValue = {
     products,
     cart,
@@ -331,6 +414,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
     setShowAllProducts,
     activeProduct,
     setActiveProduct,
+    wishlistIds,
+    wishlistProducts,
+    wishlistCount,
+    isWishlistOpen,
+    setIsWishlistOpen,
+    isWishlisted,
+    toggleWishlist,
+    clearWishlist,
     recentOrders,
     addToCart,
     updateQuantity,
@@ -342,6 +433,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
     toast,
     showToast,
     dismissToast,
+    isSizeGuideOpen,
+    sizeGuideCategory,
+    openSizeGuide,
+    closeSizeGuide,
   };
 
   return (

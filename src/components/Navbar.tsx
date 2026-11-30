@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Heart,
   Menu,
   RotateCcw,
   Search,
@@ -20,6 +21,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenContact }) => {
   const {
     cartCount,
     setIsCartOpen,
+    wishlistCount,
+    setIsWishlistOpen,
     searchQuery,
     setSearchQuery,
     setShowAllProducts,
@@ -110,7 +113,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenContact }) => {
         {/* Zone 2: 5 Clean Single-Line Nav Links */}
         <nav
           aria-label="Primary"
-          className="hidden md:flex items-center gap-4 lg:gap-7 text-sm font-medium text-[#3D4B43]"
+          className="hidden md:flex items-center gap-3.5 lg:gap-6 text-xs lg:text-sm font-medium text-[#3D4B43]"
         >
           <button
             type="button"
@@ -149,13 +152,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenContact }) => {
           </button>
         </nav>
 
-        {/* Zone 3: Inline Search Input & Bag Action Controls */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        {/* Zone 3: Inline Search Input, Wishlist & Bag Action Controls */}
+        <div className="flex items-center gap-2 shrink-0">
           <form
             onSubmit={handleSearchSubmit}
             role="search"
             aria-label="Filter product catalog"
-            className="hidden sm:flex items-center relative w-44 md:w-40 lg:w-56"
+            className="hidden sm:flex items-center relative w-36 md:w-36 lg:w-52"
           >
             <Search
               className="w-4 h-4 text-[#5A655E] absolute left-3 pointer-events-none"
@@ -195,6 +198,29 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenContact }) => {
             aria-expanded={searchOpen}
           >
             <Search className="w-5 h-5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsWishlistOpen(true)}
+            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg border border-[#E6E0D2] bg-white text-[#14261E] hover:border-[#133D2D] hover:bg-[#FAF8F3] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            aria-label={`Open wishlist with ${wishlistCount} saved items`}
+          >
+            <Heart
+              className={`w-4 h-4 ${
+                wishlistCount > 0
+                  ? 'text-[#9F1239] fill-[#9F1239]'
+                  : 'text-[#14261E]'
+              }`}
+            />
+            <span className="hidden md:inline text-xs font-semibold">
+              Wishlist
+            </span>
+            {wishlistCount > 0 && (
+              <span className="text-xs font-semibold tabular-nums text-[#5A655E]">
+                ({wishlistCount})
+              </span>
+            )}
           </button>
 
           <button
@@ -291,6 +317,19 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenContact }) => {
               {item.label}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setIsWishlistOpen(true);
+            }}
+            className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-[#14261E] hover:bg-[#EFEADF] transition-colors flex items-center justify-between"
+          >
+            <span>Wishlist</span>
+            <span className="text-xs text-[#5A655E] tabular-nums">
+              {wishlistCount}
+            </span>
+          </button>
           <button
             type="button"
             onClick={() => {

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Globe, Instagram, Mail, Share2 } from 'lucide-react';
+import { useStore } from '../context/StoreContext';
 import { MosqueBrandLogo } from './BrandVisuals';
 import { CustomerCareTopic } from './InfoAndSupportModals';
 
@@ -14,6 +15,7 @@ export const Footer: React.FC<FooterProps> = ({
   onOpenTrackOrder,
   onOpenContact,
 }) => {
+  const { openSizeGuide } = useStore();
   const scrollTo = (id: string) => {
     const el = document.getElementById(id);
     if (el) {
@@ -98,6 +100,15 @@ export const Footer: React.FC<FooterProps> = ({
             Customer Care
           </h3>
           <ul className="space-y-2 text-xs text-[#C7D3CC]">
+            <li>
+              <button
+                type="button"
+                onClick={() => openSizeGuide()}
+                className="hover:text-[#E2BA64] transition-colors cursor-pointer"
+              >
+                Size Guide
+              </button>
+            </li>
             <li>
               <button
                 type="button"
