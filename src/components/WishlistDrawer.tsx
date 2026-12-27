@@ -14,6 +14,7 @@ export const WishlistDrawer: React.FC = () => {
     addToCart,
     setActiveProduct,
     setIsCartOpen,
+    navigateTo,
   } = useStore();
 
   if (!isWishlistOpen) return null;
@@ -22,10 +23,7 @@ export const WishlistDrawer: React.FC = () => {
 
   const handleBrowseShop = () => {
     handleClose();
-    const el = document.getElementById('shop');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    navigateTo('shop');
   };
 
   const handleAddAllToBag = () => {

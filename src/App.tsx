@@ -5,20 +5,23 @@
 
 import React, { useState } from 'react';
 import { CheckCircle2, Info, X } from 'lucide-react';
+import { AboutPage } from './components/AboutPage';
+import { BlogPage } from './components/BlogPage';
 import { CartDrawer } from './components/CartDrawer';
+import { ContactPage } from './components/ContactPage';
 import { EditorialSections } from './components/EditorialSections';
 import { Footer } from './components/Footer';
 import { HeroAndCategories } from './components/HeroAndCategories';
 import {
   BlogArticleModal,
   CarePolicyModal,
-  ContactModal,
   CustomerCareTopic,
   TrackOrderModal,
 } from './components/InfoAndSupportModals';
 import { Navbar } from './components/Navbar';
 import { ProductCatalog } from './components/ProductCatalog';
 import { ProductDetailModal } from './components/ProductDetailModal';
+import { ShopPage } from './components/ShopPage';
 import { SizeGuideModal } from './components/SizeGuideModal';
 import { WishlistDrawer } from './components/WishlistDrawer';
 import { StoreProvider, useStore } from './context/StoreContext';
@@ -53,25 +56,41 @@ const StoreToast: React.FC = () => {
 };
 
 const StorefrontLayout: React.FC = () => {
+  const { currentPage } = useStore();
   const [activeBlogPost, setActiveBlogPost] = useState<BlogPost | null>(null);
   const [careTopic, setCareTopic] = useState<CustomerCareTopic | null>(null);
   const [trackOpen, setTrackOpen] = useState(false);
-  const [contactOpen, setContactOpen] = useState(false);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F3] text-[#14261E]">
-      <Navbar onOpenContact={() => setContactOpen(true)} />
+      <Navbar />
 
       <main className="flex-1">
-        <HeroAndCategories />
-        <ProductCatalog />
-        <EditorialSections onSelectBlogPost={(post) => setActiveBlogPost(post)} />
+        {currentPage === 'shop' ? (
+          <ShopPage />
+        ) : currentPage === 'about' ? (
+          <AboutPage />
+        ) : currentPage === 'blog' ? (
+          <BlogPage onSelectBlogPost={(post) => setActiveBlogPost(post)} />
+        ) : currentPage === 'contact' ? (
+          <ContactPage
+            onOpenCare={(topic) => setCareTopic(topic)}
+            onOpenTrackOrder={() => setTrackOpen(true)}
+          />
+        ) : (
+          <>
+            <HeroAndCategories />
+            <ProductCatalog />
+            <EditorialSections
+              onSelectBlogPost={(post) => setActiveBlogPost(post)}
+            />
+          </>
+        )}
       </main>
 
       <Footer
         onOpenCare={(topic) => setCareTopic(topic)}
         onOpenTrackOrder={() => setTrackOpen(true)}
-        onOpenContact={() => setContactOpen(true)}
       />
 
       <CartDrawer />
@@ -87,7 +106,6 @@ const StorefrontLayout: React.FC = () => {
         onClose={() => setCareTopic(null)}
       />
       <TrackOrderModal open={trackOpen} onClose={() => setTrackOpen(false)} />
-      <ContactModal open={contactOpen} onClose={() => setContactOpen(false)} />
       <StoreToast />
     </div>
   );

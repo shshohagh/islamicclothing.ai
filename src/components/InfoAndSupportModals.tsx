@@ -105,7 +105,7 @@ export const BlogArticleModal: React.FC<{
   post: BlogPost | null;
   onClose: () => void;
 }> = ({ post, onClose }) => {
-  const { setSelectedCategory, setShowAllProducts } = useStore();
+  const { navigateTo } = useStore();
   if (!post) return null;
 
   return (
@@ -152,11 +152,8 @@ export const BlogArticleModal: React.FC<{
             <button
               type="button"
               onClick={() => {
-                setSelectedCategory(post.relatedCategory);
-                setShowAllProducts(true);
                 onClose();
-                const el = document.getElementById('shop');
-                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                navigateTo('shop', { category: post.relatedCategory });
               }}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#133D2D] text-white text-xs font-semibold hover:bg-[#194E3A] transition-colors cursor-pointer"
             >

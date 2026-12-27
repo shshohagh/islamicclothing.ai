@@ -28,12 +28,7 @@ interface EditorialSectionsProps {
 export const EditorialSections: React.FC<EditorialSectionsProps> = ({
   onSelectBlogPost,
 }) => {
-  const {
-    applyPromoCode,
-    setSelectedCategory,
-    setShowAllProducts,
-    setIsCartOpen,
-  } = useStore();
+  const { applyPromoCode, navigateTo, setIsCartOpen } = useStore();
 
   const [activeTestimonial, setActiveTestimonial] = useState(0);
   const [communityEmail, setCommunityEmail] = useState('');
@@ -48,21 +43,11 @@ export const EditorialSections: React.FC<EditorialSectionsProps> = ({
 
   const handleClaimFirstOrderOffer = async () => {
     await applyPromoCode('FIRST20');
-    setSelectedCategory(ProductCategory.ALL);
-    setShowAllProducts(true);
-    const el = document.getElementById('shop');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    navigateTo('shop', { category: ProductCategory.ALL });
   };
 
   const handleExploreCollection = () => {
-    setSelectedCategory(ProductCategory.ALL);
-    setShowAllProducts(true);
-    const el = document.getElementById('shop');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    navigateTo('shop', { category: ProductCategory.ALL });
   };
 
   const submitNewsletter = async (

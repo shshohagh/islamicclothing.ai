@@ -7,20 +7,19 @@ import { CustomerCareTopic } from './InfoAndSupportModals';
 interface FooterProps {
   onOpenCare: (topic: CustomerCareTopic) => void;
   onOpenTrackOrder: () => void;
-  onOpenContact: () => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({
   onOpenCare,
   onOpenTrackOrder,
-  onOpenContact,
 }) => {
-  const { openSizeGuide } = useStore();
+  const { openSizeGuide, navigateTo } = useStore();
   const scrollTo = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (id === 'shop' || id === 'about' || id === 'blog' || id === 'contact') {
+      navigateTo(id);
+      return;
     }
+    navigateTo('home', { sectionId: id });
   };
 
   return (
@@ -85,7 +84,7 @@ export const Footer: React.FC<FooterProps> = ({
             <li>
               <button
                 type="button"
-                onClick={onOpenContact}
+                onClick={() => scrollTo('contact')}
                 className="hover:text-[#E2BA64] transition-colors cursor-pointer"
               >
                 Contact
@@ -148,7 +147,7 @@ export const Footer: React.FC<FooterProps> = ({
             <li>
               <button
                 type="button"
-                onClick={onOpenContact}
+                onClick={() => scrollTo('contact')}
                 className="hover:text-[#E2BA64] transition-colors cursor-pointer"
               >
                 Support
@@ -173,7 +172,7 @@ export const Footer: React.FC<FooterProps> = ({
               {
                 label: 'Email Support',
                 icon: Mail,
-                action: onOpenContact,
+                action: () => scrollTo('contact'),
               },
               {
                 label: 'Community',

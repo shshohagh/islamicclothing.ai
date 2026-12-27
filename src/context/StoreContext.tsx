@@ -15,13 +15,39 @@ import {
   ProductCategory,
 } from '../types/store';
 
+export type StorePage = 'home' | 'shop' | 'about' | 'blog' | 'contact';
+
+const PAGE_PATHS: Record<StorePage, string> = {
+  home: '/',
+  shop: '/shop',
+  about: '/about',
+  blog: '/blog',
+  contact: '/contact',
+};
+
+function getPageFromPath(pathname: string): StorePage {
+  const normalized = pathname.toLowerCase().replace(/\/+$/, '') || '/';
+  if (normalized === '/shop' || normalized.startsWith('/shop/')) return 'shop';
+  if (normalized === '/about' || normalized.startsWith('/about/')) return 'about';
+  if (normalized === '/blog' || normalized.startsWith('/blog/')) return 'blog';
+  if (normalized === '/contact' || normalized.startsWith('/contact/')) return 'contact';
+  return 'home';
+}
+
 interface ToastMessage {
   id: number;
   text: string;
   tone: 'success' | 'error' | 'info';
 }
 
+interface NavigateOptions {
+  category?: ProductCategory;
+  sectionId?: string;
+}
+
 interface StoreContextValue {
+  currentPage: StorePage;
+  navigateTo: (page: StorePage, options?: NavigateOptions) => void;
   products: Product[];
   cart: CartItem[];
   cartCount: number;
@@ -116,12 +142,62 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
   );
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [showAllProducts, setShowAllProducts] = useState<boolean>(false);
+  const [currentPage, setCurrentPage] = useState<StorePage>(() => {
+    if (typeof window === 'undefined') return 'home';
+    return getPageFromPath(window.location.pathname);
+  });
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState<boolean>(false);
   const [sizeGuideCategory, setSizeGuideCategory] = useState<
     ProductCategory | undefined
   >(undefined);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentPage(getPageFromPath(window.location.pathname));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigateTo = useCallback(
+    (page: StorePage, options?: NavigateOptions) => {
+      const targetPath = PAGE_PATHS[page];
+      if (typeof window !== 'undefined' && window.location.pathname !== targetPath) {
+        window.history.pushState({ page }, '', targetPath);
+      }
+
+      if (page === 'shop') {
+        if (options?.category !== undefined) {
+          setSelectedCategory(options.category);
+        }
+        setShowAllProducts(true);
+        setCurrentPage('shop');
+        if (typeof window !== 'undefined') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        return;
+      }
+
+      setCurrentPage(page);
+      if (typeof window !== 'undefined') {
+        if (page === 'home' && options?.sectionId && options.sectionId !== 'home') {
+          window.requestAnimationFrame(() => {
+            window.setTimeout(() => {
+              const el = document.getElementById(options.sectionId!);
+              if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }
+            }, 40);
+          });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }
+    },
+    []
+  );
 
   const openSizeGuide = useCallback((category?: ProductCategory) => {
     setSizeGuideCategory(category);
@@ -394,6 +470,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
   const wishlistCount = wishlistProducts.length;
 
   const value: StoreContextValue = {
+    currentPage,
+    navigateTo,
     products,
     cart,
     cartCount,

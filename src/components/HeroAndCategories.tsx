@@ -12,36 +12,21 @@ import { ProductCategory } from '../types/store';
 import { StoreImage } from './BrandVisuals';
 
 export const HeroAndCategories: React.FC = () => {
-  const { setSelectedCategory, setShowAllProducts, setSearchQuery } =
-    useStore();
+  const { navigateTo, setSearchQuery } = useStore();
 
   const handleShopNow = () => {
-    setSelectedCategory(ProductCategory.ALL);
     setSearchQuery('');
-    const el = document.getElementById('shop');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    navigateTo('shop', { category: ProductCategory.ALL });
   };
 
   const handleCategoryClick = (category: ProductCategory) => {
-    setSelectedCategory(category);
-    setShowAllProducts(true);
     setSearchQuery('');
-    const el = document.getElementById('shop');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    navigateTo('shop', { category });
   };
 
   const handleBrowseAll = () => {
-    setSelectedCategory(ProductCategory.ALL);
-    setShowAllProducts(true);
     setSearchQuery('');
-    const el = document.getElementById('shop');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    navigateTo('shop', { category: ProductCategory.ALL });
   };
 
   return (

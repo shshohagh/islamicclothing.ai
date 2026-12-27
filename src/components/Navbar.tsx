@@ -13,12 +13,10 @@ import {
 import { useStore } from '../context/StoreContext';
 import { MosqueBrandLogo } from './BrandVisuals';
 
-interface NavbarProps {
-  onOpenContact: () => void;
-}
-
-export const Navbar: React.FC<NavbarProps> = ({ onOpenContact }) => {
+export const Navbar: React.FC = () => {
   const {
+    currentPage,
+    navigateTo,
     cartCount,
     setIsCartOpen,
     wishlistCount,
@@ -34,17 +32,23 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenContact }) => {
 
   const handleNavJump = (sectionId: string) => {
     setMobileMenuOpen(false);
-    const el = document.getElementById(sectionId);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (
+      sectionId === 'shop' ||
+      sectionId === 'about' ||
+      sectionId === 'blog' ||
+      sectionId === 'contact'
+    ) {
+      navigateTo(sectionId);
+      return;
     }
+    navigateTo('home', { sectionId });
   };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setShowAllProducts(true);
     setSearchOpen(false);
-    handleNavJump('shop');
+    navigateTo('shop');
   };
 
   return (
@@ -95,19 +99,17 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenContact }) => {
 
       {/* 3-Zone Top Bar Contract */}
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 lg:gap-8">
-        {/* Zone 1: Brand Wordmark */}
+        {/* Zone 1: Brand Emblem */}
         <a
-          href="#home"
+          href="/"
           onClick={(e) => {
             e.preventDefault();
             handleNavJump('home');
           }}
-          className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#133D2D] rounded-md py-1"
+          aria-label="Islamic Clothing Store.com home"
+          className="inline-flex items-center whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#133D2D] rounded-md py-1"
         >
-          <MosqueBrandLogo className="w-8 h-8 shrink-0" />
-          <span className="font-serif text-base sm:text-lg font-bold tracking-tight text-[#14261E] whitespace-nowrap">
-            Islamic Clothing Store.com
-          </span>
+          <MosqueBrandLogo className="w-9 h-9 shrink-0" />
         </a>
 
         {/* Zone 2: 5 Clean Single-Line Nav Links */}
@@ -118,35 +120,60 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenContact }) => {
           <button
             type="button"
             onClick={() => handleNavJump('home')}
-            className="hover:text-[#133D2D] transition-colors whitespace-nowrap shrink-0 py-1 cursor-pointer"
+            aria-current={currentPage === 'home' ? 'page' : undefined}
+            className={`hover:text-[#133D2D] transition-colors whitespace-nowrap shrink-0 py-1 cursor-pointer ${
+              currentPage === 'home'
+                ? 'text-[#133D2D] font-semibold underline decoration-[#C99D44] decoration-2 underline-offset-8'
+                : ''
+            }`}
           >
             Home
           </button>
           <button
             type="button"
             onClick={() => handleNavJump('shop')}
-            className="hover:text-[#133D2D] transition-colors whitespace-nowrap shrink-0 py-1 cursor-pointer"
+            aria-current={currentPage === 'shop' ? 'page' : undefined}
+            className={`hover:text-[#133D2D] transition-colors whitespace-nowrap shrink-0 py-1 cursor-pointer ${
+              currentPage === 'shop'
+                ? 'text-[#133D2D] font-semibold underline decoration-[#C99D44] decoration-2 underline-offset-8'
+                : ''
+            }`}
           >
             Shop
           </button>
           <button
             type="button"
             onClick={() => handleNavJump('about')}
-            className="hover:text-[#133D2D] transition-colors whitespace-nowrap shrink-0 py-1 cursor-pointer"
+            aria-current={currentPage === 'about' ? 'page' : undefined}
+            className={`hover:text-[#133D2D] transition-colors whitespace-nowrap shrink-0 py-1 cursor-pointer ${
+              currentPage === 'about'
+                ? 'text-[#133D2D] font-semibold underline decoration-[#C99D44] decoration-2 underline-offset-8'
+                : ''
+            }`}
           >
             About
           </button>
           <button
             type="button"
             onClick={() => handleNavJump('blog')}
-            className="hover:text-[#133D2D] transition-colors whitespace-nowrap shrink-0 py-1 cursor-pointer"
+            aria-current={currentPage === 'blog' ? 'page' : undefined}
+            className={`hover:text-[#133D2D] transition-colors whitespace-nowrap shrink-0 py-1 cursor-pointer ${
+              currentPage === 'blog'
+                ? 'text-[#133D2D] font-semibold underline decoration-[#C99D44] decoration-2 underline-offset-8'
+                : ''
+            }`}
           >
             Blog
           </button>
           <button
             type="button"
-            onClick={onOpenContact}
-            className="hover:text-[#133D2D] transition-colors whitespace-nowrap shrink-0 py-1 cursor-pointer"
+            onClick={() => handleNavJump('contact')}
+            aria-current={currentPage === 'contact' ? 'page' : undefined}
+            className={`hover:text-[#133D2D] transition-colors whitespace-nowrap shrink-0 py-1 cursor-pointer ${
+              currentPage === 'contact'
+                ? 'text-[#133D2D] font-semibold underline decoration-[#C99D44] decoration-2 underline-offset-8'
+                : ''
+            }`}
           >
             Contact
           </button>
@@ -303,16 +330,21 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenContact }) => {
           className="md:hidden border-t border-[#E6E0D2] bg-[#FAF8F3] px-4 py-3 flex flex-col gap-1"
         >
           {[
-            { label: 'Home', id: 'home' },
-            { label: 'Shop', id: 'shop' },
-            { label: 'About', id: 'about' },
-            { label: 'Blog', id: 'blog' },
+            { label: 'Home', id: 'home', active: currentPage === 'home' },
+            { label: 'Shop', id: 'shop', active: currentPage === 'shop' },
+            { label: 'About', id: 'about', active: currentPage === 'about' },
+            { label: 'Blog', id: 'blog', active: currentPage === 'blog' },
           ].map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => handleNavJump(item.id)}
-              className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-[#14261E] hover:bg-[#EFEADF] transition-colors"
+              aria-current={item.active ? 'page' : undefined}
+              className={`w-full text-left px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                item.active
+                  ? 'bg-[#EFEADF] text-[#133D2D] font-semibold'
+                  : 'font-medium text-[#14261E] hover:bg-[#EFEADF]'
+              }`}
             >
               {item.label}
             </button>
@@ -332,11 +364,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenContact }) => {
           </button>
           <button
             type="button"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              onOpenContact();
-            }}
-            className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-[#14261E] hover:bg-[#EFEADF] transition-colors"
+            onClick={() => handleNavJump('contact')}
+            aria-current={currentPage === 'contact' ? 'page' : undefined}
+            className={`w-full text-left px-3 py-2.5 rounded-lg text-sm transition-colors ${
+              currentPage === 'contact'
+                ? 'bg-[#EFEADF] text-[#133D2D] font-semibold'
+                : 'font-medium text-[#14261E] hover:bg-[#EFEADF]'
+            }`}
           >
             Contact
           </button>
