@@ -9,7 +9,7 @@ interface ProductCardProps {
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
-  const { setActiveProduct, addToCart, isWishlisted, toggleWishlist } =
+  const { openProductPage, addToCart, isWishlisted, toggleWishlist } =
     useStore();
   const saved = isWishlisted(product.id);
 
@@ -18,7 +18,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#F3EFE4]">
         <button
           type="button"
-          onClick={() => setActiveProduct(product)}
+          onClick={() => openProductPage(product)}
           className="w-full h-full text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#133D2D]"
           aria-label={`View details for ${product.name}`}
         >
@@ -65,7 +65,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           </p>
           <button
             type="button"
-            onClick={() => setActiveProduct(product)}
+            onClick={() => openProductPage(product)}
             className="block text-left font-serif text-lg font-semibold text-[#14261E] hover:text-[#133D2D] truncate cursor-pointer max-w-full"
           >
             {product.name}

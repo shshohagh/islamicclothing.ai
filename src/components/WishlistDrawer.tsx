@@ -12,7 +12,7 @@ export const WishlistDrawer: React.FC = () => {
     toggleWishlist,
     clearWishlist,
     addToCart,
-    setActiveProduct,
+    openProductPage,
     setIsCartOpen,
     navigateTo,
   } = useStore();
@@ -105,7 +105,7 @@ export const WishlistDrawer: React.FC = () => {
                     type="button"
                     onClick={() => {
                       handleClose();
-                      setActiveProduct(product);
+                      openProductPage(product);
                     }}
                     className="w-20 h-24 rounded-lg overflow-hidden bg-[#F3EFE4] shrink-0 cursor-pointer"
                     aria-label={`View ${product.name}`}
@@ -128,7 +128,7 @@ export const WishlistDrawer: React.FC = () => {
                           type="button"
                           onClick={() => {
                             handleClose();
-                            setActiveProduct(product);
+                            openProductPage(product);
                           }}
                           className="font-serif text-sm font-bold text-[#14261E] hover:text-[#133D2D] text-left truncate block w-full cursor-pointer"
                         >
@@ -168,7 +168,7 @@ export const WishlistDrawer: React.FC = () => {
                         type="button"
                         onClick={() => {
                           handleClose();
-                          setActiveProduct(product);
+                          openProductPage(product);
                         }}
                         className="px-2.5 py-1.5 rounded-lg border border-[#E6E0D2] text-xs font-medium text-[#14261E] hover:bg-[#F3EFE4] transition-colors cursor-pointer"
                       >

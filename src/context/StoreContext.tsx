@@ -29,15 +29,29 @@ import {
   ProductCategory,
 } from '../types/store';
 
-export type StorePage = 'home' | 'shop' | 'about' | 'blog' | 'contact';
+export type StorePage =
+  | 'home'
+  | 'shop'
+  | 'about'
+  | 'blog'
+  | 'contact'
+  | 'product'
+  | 'checkout';
 
-const PAGE_PATHS: Record<StorePage, string> = {
+const PAGE_PATHS: Record<Exclude<StorePage, 'product'>, string> = {
   home: '/',
   shop: '/shop',
   about: '/about',
   blog: '/blog',
   contact: '/contact',
+  checkout: '/checkout',
 };
+
+function getProductSlugFromPath(pathname: string): string | null {
+  const normalized = pathname.toLowerCase().replace(/\/+$/, '');
+  const match = normalized.match(/^\/product\/([^/]+)$/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
 
 function getPageFromPath(pathname: string): StorePage {
   const normalized = pathname.toLowerCase().replace(/\/+$/, '') || '/';
@@ -45,6 +59,8 @@ function getPageFromPath(pathname: string): StorePage {
   if (normalized === '/about' || normalized.startsWith('/about/')) return 'about';
   if (normalized === '/blog' || normalized.startsWith('/blog/')) return 'blog';
   if (normalized === '/contact' || normalized.startsWith('/contact/')) return 'contact';
+  if (normalized === '/checkout' || normalized.startsWith('/checkout/')) return 'checkout';
+  if (getProductSlugFromPath(normalized)) return 'product';
   return 'home';
 }
 
@@ -57,10 +73,13 @@ interface ToastMessage {
 interface NavigateOptions {
   category?: ProductCategory;
   sectionId?: string;
+  productSlug?: string;
 }
 
 interface StoreContextValue {
   currentPage: StorePage;
+  activeProductSlug: string | null;
+  openProductPage: (product: Product) => void;
   navigateTo: (page: StorePage, options?: NavigateOptions) => void;
   products: Product[];
   cart: CartItem[];
@@ -167,6 +186,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
     if (typeof window === 'undefined') return 'home';
     return getPageFromPath(window.location.pathname);
   });
+  const [activeProductSlug, setActiveProductSlug] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return getProductSlugFromPath(window.location.pathname);
+  });
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState<boolean>(false);
   const [sizeGuideCategory, setSizeGuideCategory] = useState<
@@ -183,18 +206,56 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     const handlePopState = () => {
-      setCurrentPage(getPageFromPath(window.location.pathname));
+      const nextPath = window.location.pathname;
+      setCurrentPage(getPageFromPath(nextPath));
+      setActiveProductSlug(getProductSlugFromPath(nextPath));
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  const openProductPage = useCallback((product: Product) => {
+    const targetPath = `/product/${encodeURIComponent(product.slug)}`;
+    if (typeof window !== 'undefined' && window.location.pathname !== targetPath) {
+      window.history.pushState({ page: 'product', slug: product.slug }, '', targetPath);
+    }
+    setActiveProduct(null);
+    setActiveProductSlug(product.slug);
+    setCurrentPage('product');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
   const navigateTo = useCallback(
     (page: StorePage, options?: NavigateOptions) => {
+      if (page === 'product') {
+        const slug = options?.productSlug;
+        if (!slug) {
+          setCurrentPage('shop');
+          if (typeof window !== 'undefined' && window.location.pathname !== '/shop') {
+            window.history.pushState({ page: 'shop' }, '', '/shop');
+          }
+          return;
+        }
+        const targetPath = `/product/${encodeURIComponent(slug)}`;
+        if (typeof window !== 'undefined' && window.location.pathname !== targetPath) {
+          window.history.pushState({ page: 'product', slug }, '', targetPath);
+        }
+        setActiveProductSlug(slug);
+        setCurrentPage('product');
+        if (typeof window !== 'undefined') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        return;
+      }
+
       const targetPath = PAGE_PATHS[page];
       if (typeof window !== 'undefined' && window.location.pathname !== targetPath) {
         window.history.pushState({ page }, '', targetPath);
       }
+
+      setActiveProductSlug(null);
 
       if (page === 'shop') {
         if (options?.category !== undefined) {
@@ -582,6 +643,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const value: StoreContextValue = {
     currentPage,
+    activeProductSlug,
+    openProductPage,
     navigateTo,
     products,
     cart,

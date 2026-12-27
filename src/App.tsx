@@ -9,6 +9,7 @@ import { AboutPage } from './components/AboutPage';
 import { AccountDrawer } from './components/AccountDrawer';
 import { BlogPage } from './components/BlogPage';
 import { CartDrawer } from './components/CartDrawer';
+import { CheckoutPage } from './components/CheckoutPage';
 import { ContactPage } from './components/ContactPage';
 import { EditorialSections } from './components/EditorialSections';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -23,6 +24,7 @@ import {
 import { Navbar } from './components/Navbar';
 import { ProductCatalog } from './components/ProductCatalog';
 import { ProductDetailModal } from './components/ProductDetailModal';
+import { ProductDetailsPage } from './components/ProductDetailsPage';
 import { ShopPage } from './components/ShopPage';
 import { SizeGuideModal } from './components/SizeGuideModal';
 import { WishlistDrawer } from './components/WishlistDrawer';
@@ -70,6 +72,10 @@ const StorefrontLayout: React.FC = () => {
       <main className="flex-1">
         {currentPage === 'shop' ? (
           <ShopPage />
+        ) : currentPage === 'product' ? (
+          <ProductDetailsPage />
+        ) : currentPage === 'checkout' ? (
+          <CheckoutPage />
         ) : currentPage === 'about' ? (
           <AboutPage />
         ) : currentPage === 'blog' ? (

@@ -60,6 +60,7 @@ export const CartDrawer: React.FC = () => {
     recordOrder,
     showToast,
     user,
+    navigateTo,
   } = useStore();
 
   const [step, setStep] = useState<'bag' | 'checkout' | 'receipt'>('bag');
@@ -742,7 +743,10 @@ export const CartDrawer: React.FC = () => {
             {step === 'bag' ? (
               <button
                 type="button"
-                onClick={() => setStep('checkout')}
+                onClick={() => {
+                  setIsCartOpen(false);
+                  navigateTo('checkout');
+                }}
                 className="w-full py-3.5 rounded-lg bg-[#133D2D] text-[#FAF8F3] text-sm font-semibold hover:bg-[#194E3A] transition-colors cursor-pointer"
               >
                 Proceed to Checkout
