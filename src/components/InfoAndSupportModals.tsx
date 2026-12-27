@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowRight, CheckCircle2, PackageSearch, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { getOrderFromFirestore } from '../services/firebaseDb';
 import { storeApi } from '../services/storeApi';
 import {
   BlogPost,
@@ -229,7 +230,7 @@ export const TrackOrderModal: React.FC<{
   open: boolean;
   onClose: () => void;
 }> = ({ open, onClose }) => {
-  const { recentOrders } = useStore();
+  const { recentOrders, user } = useStore();
   const [orderInput, setOrderInput] = useState('ICS-1042');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -246,7 +247,13 @@ export const TrackOrderModal: React.FC<{
     }
     setLoading(true);
     try {
-      const order = await storeApi.trackOrder(codeToLookup);
+      let order: OrderReceipt | null = null;
+      if (user) {
+        order = await getOrderFromFirestore(codeToLookup).catch(() => null);
+      }
+      if (!order) {
+        order = await storeApi.trackOrder(codeToLookup);
+      }
       setResult(order);
     } catch (err) {
       setResult(null);

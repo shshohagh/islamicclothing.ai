@@ -7,6 +7,7 @@ import {
   ShoppingBag,
   Star,
   Truck,
+  User,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -25,6 +26,8 @@ export const Navbar: React.FC = () => {
     setSearchQuery,
     setShowAllProducts,
     isOffline,
+    user,
+    setIsAccountOpen,
   } = useStore();
   const [showAnnouncement, setShowAnnouncement] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -252,6 +255,18 @@ export const Navbar: React.FC = () => {
 
           <button
             type="button"
+            onClick={() => setIsAccountOpen(true)}
+            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg border border-[#E6E0D2] bg-white text-[#14261E] hover:border-[#133D2D] hover:bg-[#FAF8F3] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            aria-label={user ? 'Open account and saved orders' : 'Sign in to account'}
+          >
+            <User className="w-4 h-4 text-[#133D2D]" />
+            <span className="hidden lg:inline text-xs font-semibold">
+              {user ? (user.displayName?.split(' ')[0] || 'Account') : 'Sign In'}
+            </span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setIsCartOpen(true)}
             className="relative min-w-[40px] min-h-[40px] inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-[#133D2D] text-[#FAF8F3] hover:bg-[#194E3A] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             aria-label={`Open shopping bag with ${cartCount} items`}
@@ -373,6 +388,16 @@ export const Navbar: React.FC = () => {
             }`}
           >
             Contact
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setIsAccountOpen(true);
+            }}
+            className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-[#14261E] hover:bg-[#EFEADF] transition-colors"
+          >
+            {user ? 'My Account & Orders' : 'Sign In'}
           </button>
         </nav>
       )}

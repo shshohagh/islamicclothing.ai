@@ -6,7 +6,21 @@ import React, {
   useMemo,
   useState,
 } from 'react';
+import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+  User,
+} from 'firebase/auth';
 import { STORE_PRODUCTS } from '../data/catalog';
+import { ADMIN_EMAIL, auth, googleProvider } from '../firebase';
+import {
+  ensureUserProfile,
+  listOrdersFromFirestore,
+  loadUserWishlist,
+  removeWishlistItem,
+  saveWishlistItem,
+} from '../services/firebaseDb';
 import { storeApi } from '../services/storeApi';
 import {
   CartItem,
@@ -91,6 +105,13 @@ interface StoreContextValue {
   sizeGuideCategory?: ProductCategory;
   openSizeGuide: (category?: ProductCategory) => void;
   closeSizeGuide: () => void;
+  user: User | null;
+  authReady: boolean;
+  isAdmin: boolean;
+  isAccountOpen: boolean;
+  setIsAccountOpen: (open: boolean) => void;
+  signInWithGoogle: () => Promise<void>;
+  signOutUser: () => Promise<void>;
 }
 
 const StoreContext = createContext<StoreContextValue | undefined>(undefined);
@@ -151,7 +172,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
   const [sizeGuideCategory, setSizeGuideCategory] = useState<
     ProductCategory | undefined
   >(undefined);
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState<boolean>(false);
+  const [isAccountOpen, setIsAccountOpen] = useState<boolean>(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const isAdmin = Boolean(
+    user && user.email === ADMIN_EMAIL && user.emailVerified
+  );
 
   useEffect(() => {
     const handlePopState = () => {
@@ -261,6 +289,76 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
     };
   }, [showToast]);
 
+  // Firebase Auth listener & cloud sync for wishlist + orders
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      setUser(firebaseUser);
+      setAuthReady(true);
+
+      if (!firebaseUser) return;
+
+      try {
+        await ensureUserProfile(firebaseUser);
+        const [cloudWishlist, cloudOrders] = await Promise.all([
+          loadUserWishlist(firebaseUser.uid),
+          listOrdersFromFirestore(
+            firebaseUser.uid,
+            firebaseUser.email === ADMIN_EMAIL && firebaseUser.emailVerified
+          ),
+        ]);
+
+        setWishlistIds((prevLocal) => {
+          const merged = Array.from(new Set([...cloudWishlist, ...prevLocal]));
+          const toPush = prevLocal.filter((id) => !cloudWishlist.includes(id));
+          if (firebaseUser.emailVerified && toPush.length > 0) {
+            toPush.forEach((productId) => {
+              void saveWishlistItem(firebaseUser.uid, productId).catch(() => {});
+            });
+          }
+          return merged;
+        });
+
+        if (cloudOrders.length > 0) {
+          setRecentOrders((prevLocal) => {
+            const byId = new Map<string, OrderReceipt>();
+            cloudOrders.forEach((o) => byId.set(o.orderNumber, o));
+            prevLocal.forEach((o) => {
+              if (!byId.has(o.orderNumber)) byId.set(o.orderNumber, o);
+            });
+            return Array.from(byId.values()).slice(0, 15);
+          });
+        }
+      } catch {
+        // Keep local cache available if cloud sync hits a transient error
+      }
+    });
+
+    return unsubscribe;
+  }, []);
+
+  const signInWithGoogle = useCallback(async () => {
+    try {
+      await signInWithPopup(auth, googleProvider);
+      showToast('Signed in with Google.', 'success');
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message.includes('popup-closed')
+          ? 'Sign-in popup was closed.'
+          : 'Unable to sign in right now. Please try again.';
+      showToast(msg, 'error');
+    }
+  }, [showToast]);
+
+  const signOutUser = useCallback(async () => {
+    try {
+      await signOut(auth);
+      setIsAccountOpen(false);
+      showToast('Signed out.', 'info');
+    } catch {
+      showToast('Unable to sign out right now.', 'error');
+    }
+  }, [showToast]);
+
   useEffect(() => {
     try {
       window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
@@ -302,6 +400,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
       setWishlistIds((prev) =>
         exists ? prev.filter((id) => id !== product.id) : [product.id, ...prev]
       );
+      if (user && user.emailVerified) {
+        const sync = exists
+          ? removeWishlistItem(user.uid, product.id)
+          : saveWishlistItem(user.uid, product.id);
+        void sync.catch(() => {
+          showToast('Saved locally. Cloud sync will retry later.', 'info');
+        });
+      }
       showToast(
         exists
           ? `Removed ${product.name} from your wishlist.`
@@ -309,13 +415,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
         exists ? 'info' : 'success'
       );
     },
-    [wishlistIds, showToast]
+    [wishlistIds, showToast, user]
   );
 
   const clearWishlist = useCallback(() => {
+    if (user && user.emailVerified) {
+      wishlistIds.forEach((productId) => {
+        void removeWishlistItem(user.uid, productId).catch(() => {});
+      });
+    }
     setWishlistIds([]);
     showToast('Wishlist cleared.', 'info');
-  }, [showToast]);
+  }, [showToast, user, wishlistIds]);
 
   const addToCart = useCallback(
     (product: Product, quantity = 1, size?: string, color?: string) => {
@@ -515,6 +626,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
     sizeGuideCategory,
     openSizeGuide,
     closeSizeGuide,
+    user,
+    authReady,
+    isAdmin,
+    isAccountOpen,
+    setIsAccountOpen,
+    signInWithGoogle,
+    signOutUser,
   };
 
   return (

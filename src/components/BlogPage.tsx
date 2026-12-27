@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { BLOG_POSTS } from '../data/catalog';
+import { saveNewsletterToFirestore } from '../services/firebaseDb';
 import { storeApi } from '../services/storeApi';
 import { BlogPost } from '../types/store';
 import { isValidEmail } from '../utils/validation';
@@ -19,7 +20,7 @@ interface BlogPageProps {
 }
 
 export const BlogPage: React.FC<BlogPageProps> = ({ onSelectBlogPost }) => {
-  const { navigateTo, showToast } = useStore();
+  const { navigateTo, showToast, user } = useStore();
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [query, setQuery] = useState<string>('');
   const [email, setEmail] = useState<string>('');
@@ -71,6 +72,9 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onSelectBlogPost }) => {
     setSubmitting(true);
     try {
       const res = await storeApi.subscribeNewsletter(email.trim());
+      if (user && user.emailVerified) {
+        await saveNewsletterToFirestore(user.uid, email.trim()).catch(() => {});
+      }
       setSubscribedMessage(res.message);
       setEmail('');
       showToast('Subscribed to the Journal newsletter.', 'success');

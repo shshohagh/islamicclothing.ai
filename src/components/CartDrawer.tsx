@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { createOrderInFirestore } from '../services/firebaseDb';
 import { storeApi } from '../services/storeApi';
 import {
   CheckoutFormData,
@@ -58,6 +59,7 @@ export const CartDrawer: React.FC = () => {
     removePromoCode,
     recordOrder,
     showToast,
+    user,
   } = useStore();
 
   const [step, setStep] = useState<'bag' | 'checkout' | 'receipt'>('bag');
@@ -133,6 +135,11 @@ export const CartDrawer: React.FC = () => {
         })),
         ...(promoCode ? { promoCode } : {}),
       });
+      if (user && user.emailVerified) {
+        await createOrderInFirestore(user, created).catch(() => {
+          // Order still recorded locally and via API response
+        });
+      }
       setReceipt(created);
       recordOrder(created);
       clearCart();

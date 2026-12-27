@@ -6,10 +6,12 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Info, X } from 'lucide-react';
 import { AboutPage } from './components/AboutPage';
+import { AccountDrawer } from './components/AccountDrawer';
 import { BlogPage } from './components/BlogPage';
 import { CartDrawer } from './components/CartDrawer';
 import { ContactPage } from './components/ContactPage';
 import { EditorialSections } from './components/EditorialSections';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Footer } from './components/Footer';
 import { HeroAndCategories } from './components/HeroAndCategories';
 import {
@@ -95,6 +97,7 @@ const StorefrontLayout: React.FC = () => {
 
       <CartDrawer />
       <WishlistDrawer />
+      <AccountDrawer />
       <ProductDetailModal />
       <SizeGuideModal />
       <BlogArticleModal
@@ -113,8 +116,10 @@ const StorefrontLayout: React.FC = () => {
 
 export default function App() {
   return (
-    <StoreProvider>
-      <StorefrontLayout />
-    </StoreProvider>
+    <ErrorBoundary>
+      <StoreProvider>
+        <StorefrontLayout />
+      </StoreProvider>
+    </ErrorBoundary>
   );
 }

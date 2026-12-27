@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { BLOG_POSTS, TESTIMONIALS } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
+import { saveNewsletterToFirestore } from '../services/firebaseDb';
 import { storeApi } from '../services/storeApi';
 import { BlogPost, ProductCategory } from '../types/store';
 import { isValidEmail } from '../utils/validation';
@@ -28,7 +29,7 @@ interface EditorialSectionsProps {
 export const EditorialSections: React.FC<EditorialSectionsProps> = ({
   onSelectBlogPost,
 }) => {
-  const { applyPromoCode, navigateTo, setIsCartOpen } = useStore();
+  const { applyPromoCode, navigateTo, setIsCartOpen, user } = useStore();
 
   const [activeTestimonial, setActiveTestimonial] = useState(0);
   const [communityEmail, setCommunityEmail] = useState('');
@@ -70,6 +71,9 @@ export const EditorialSections: React.FC<EditorialSectionsProps> = ({
     setLoading(true);
     try {
       const res = await storeApi.subscribeNewsletter(email);
+      if (user && user.emailVerified) {
+        await saveNewsletterToFirestore(user.uid, email).catch(() => {});
+      }
       setStatus(res.message);
       clearInput();
     } catch (err) {

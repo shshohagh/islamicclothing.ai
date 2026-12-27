@@ -15,6 +15,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { saveContactMessageToFirestore } from '../services/firebaseDb';
 import { storeApi } from '../services/storeApi';
 import { ContactFormData, ValidationErrors } from '../types/store';
 import { validateContactForm } from '../utils/validation';
@@ -52,7 +53,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
   onOpenCare,
   onOpenTrackOrder,
 }) => {
-  const { navigateTo, openSizeGuide, showToast } = useStore();
+  const { navigateTo, openSizeGuide, showToast, user } = useStore();
   const [form, setForm] = useState<ContactFormData>({
     name: '',
     email: '',
@@ -99,6 +100,11 @@ export const ContactPage: React.FC<ContactPageProps> = ({
         subject: form.subject.trim(),
         message: form.message.trim(),
       });
+      if (user && user.emailVerified) {
+        await saveContactMessageToFirestore(user, res.ticketId, form).catch(
+          () => {}
+        );
+      }
       setTicketInfo({ ticketId: res.ticketId, message: res.message });
       setForm({ name: '', email: '', phone: '', subject: '', message: '' });
       showToast('Your message has been sent to our support team.', 'success');
